@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Ventas</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f4f6fa; display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 210px; min-width: 210px; background: #1a1f2e; color: #fff;
+    display: flex; flex-direction: column; height: 100vh; overflow-y: auto;
+  }
+  .sidebar-logo {
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 16px 14px; border-bottom: 1px solid #2d3347;
+  }
+  .sidebar-logo .icon-wrap {
+    background: #ff6b35; border-radius: 8px; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .sidebar-logo span { font-weight: 700; font-size: 13px; line-height: 1.3; }
+  .sidebar-section { padding: 14px 16px 4px; font-size: 10px; color: #6b7280; letter-spacing: 0.08em; text-transform: uppercase; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px; font-size: 13px; color: #9ca3af;
+    cursor: pointer; border-radius: 0; transition: all .15s;
+    text-decoration: none;
+  }
+  .sidebar-item:hover { background: #252c3f; color: #fff; }
+  .sidebar-item.active { background: #2563eb; color: #fff; }
+  .sidebar-item .icon { width: 18px; text-align: center; font-size: 15px; }
+  .sidebar-sub {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 16px 7px 44px; font-size: 12px; color: #9ca3af;
+    cursor: pointer; transition: all .15s; text-decoration: none;
+  }
+  .sidebar-sub:hover { color: #fff; }
+  .sidebar-sub.active { color: #fff; }
+  .sidebar-sub .dot { width: 6px; height: 6px; border-radius: 50%; background: #2563eb; }
+  .sidebar-divider { border: none; border-top: 1px solid #2d3347; margin: 8px 0; }
+  .sidebar-summary { padding: 12px 16px; border-top: 1px solid #2d3347; margin-top: auto; }
+  .sidebar-summary h4 { font-size: 10px; color: #6b7280; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+  .sum-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: #9ca3af; }
+  .sum-item .sum-icon { font-size: 16px; }
+  .sum-item .sum-val { color: #22c55e; font-weight: 600; }
+  .sum-item .sum-val.blue { color: #60a5fa; }
+  .sum-item .sum-val.orange { color: #f97316; }
+
+  /* ── MAIN ── */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: #fff; border-bottom: 1px solid #e5e7eb;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 56px; flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .topbar-left h1 { font-size: 18px; font-weight: 700; color: #111827; }
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .notif-btn {
+    position: relative; background: none; border: none; cursor: pointer;
+    font-size: 20px; color: #6b7280; padding: 4px;
+  }
+  .notif-badge {
+    position: absolute; top: -2px; right: -2px; background: #ef4444;
+    color: #fff; border-radius: 50%; width: 16px; height: 16px;
+    font-size: 9px; display: flex; align-items: center; justify-content: center;
+  }
+  .user-info { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .user-avatar {
+    width: 34px; height: 34px; border-radius: 50%; background: #374151;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  .user-name { font-size: 13px; font-weight: 600; color: #111827; line-height: 1.2; }
+  .user-email { font-size: 11px; color: #6b7280; }
+  .hamburger { background: none; border: none; font-size: 20px; cursor: pointer; color: #374151; }
+
+  /* ── CONTENT ── */
+  .content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+  .section-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin-bottom: 20px; }
+  .info-card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 18px; min-height: 110px; display: flex; flex-direction: column;
+    justify-content: space-between;
+  }
+  .info-card h3 { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 8px; }
+  .info-card p { font-size: 12.8px; color: #6b7280; line-height: 1.5; }
+  .theme-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+  .theme-option {
+    background: #f9fafb; border: 1px solid #d1d5db; border-radius: 14px; padding: 14px;
+    cursor: pointer; text-align: center; transition: all .15s;
+  }
+  .theme-option.active, .theme-option:hover {
+    border-color: #2563eb; background: #eff6ff;
+  }
+  .theme-option span { display: block; margin-bottom: 10px; font-size: 28px; }
+  .theme-option strong { display: block; font-size: 13px; color: #111827; }
+  .theme-swatch { width: 40px; height: 40px; border-radius: 12px; margin: 0 auto 10px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .theme-swatch.default { background: linear-gradient(135deg,#2563eb,#60a5fa); }
+  .theme-swatch.dark { background: linear-gradient(135deg,#0f172a,#334155); }
+  .theme-swatch.blue { background: linear-gradient(135deg,#1d4ed8,#60a5fa); }
+  .theme-swatch.green { background: linear-gradient(135deg,#15803d,#4ade80); }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .setting-row label { font-size: 13px; color: #374151; font-weight: 600; }
+  .setting-row select, .setting-row input[type=checkbox] { border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; background: #fff; color: #111827; }
+  .setting-row input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+
+  body.theme-dark { background: #020617; color: #e2e8f0; }
+  body.theme-dark .sidebar { background: #0f172a; color: #cbd5e1; }
+  body.theme-dark .sidebar-item,
+  body.theme-dark .sidebar-sub { color: #cbd5e1; }
+  body.theme-dark .sidebar-item:hover,
+  body.theme-dark .sidebar-sub:hover { background: #1f2937; color: #fff; }
+  body.theme-dark .sidebar-item.active { background: #2563eb; color: #fff; }
+  body.theme-dark .topbar,
+  body.theme-dark .panel,
+  body.theme-dark .footer { background: #111827; border-color: #1f2937; }
+  body.theme-dark .panel { color: #e2e8f0; }
+  body.theme-dark .products-table th,
+  body.theme-dark .products-table td,
+  body.theme-dark .recent-table th,
+  body.theme-dark .recent-table td { border-color: #1f2937; color: #cbd5e1; }
+  body.theme-dark .search-input,
+  body.theme-dark .discount-input { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+  body.theme-dark .cat-tab { background: #1f2937; color: #cbd5e1; border-color: #334155; }
+  body.theme-dark .cat-tab.active { background: #2563eb; color: #fff; }
+  body.theme-blue .topbar { background: linear-gradient(90deg,#1d4ed8,#60a5fa); color: #fff; }
+  body.theme-green .topbar { background: linear-gradient(90deg,#15803d,#4ade80); color: #fff; }
+  .compact-mode .panel { padding: 12px; }
+  .compact-mode .metrics,
+  .compact-mode .summary-grid { gap: 10px; }
+  .compact-mode .products-table th,
+  .compact-mode .products-table td { padding: 7px 6px; }
+
+  .chart-container { height: 200px; position: relative; margin-top: 10px; }
+  .bar-chart { display: flex; align-items: end; height: 150px; gap: 10px; }
+  .bar { background: #2563eb; border-radius: 4px 4px 0 0; min-height: 10px; flex: 1; position: relative; }
+  .bar-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #6b7280; white-space: nowrap; }
+  .bar-value { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #111827; font-weight: 600; }
+  .pie-chart { width: 150px; height: 150px; border-radius: 50%; margin: 0 auto; position: relative; }
+  .pie-legend { margin-top: 10px; font-size: 12px; color: #6b7280; }
+  .pie-legend div { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+  .pie-legend .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* ── METRIC CARDS ── */
+  .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+  .metric-card {
+    background: #fff; border-radius: 10px; padding: 16px 18px;
+    display: flex; align-items: center; gap: 14px;
+    border: 1px solid #e5e7eb;
+  }
+  .metric-icon {
+    width: 46px; height: 46px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    flex-shrink: 0;
+  }
+  .metric-icon.purple { background: #ede9fe; color: #7c3aed; }
+  .metric-icon.blue   { background: #dbeafe; color: #2563eb; }
+  .metric-icon.green  { background: #dcfce7; color: #16a34a; }
+  .metric-icon.orange { background: #ffedd5; color: #ea580c; }
+  .metric-label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+  .metric-value { font-size: 22px; font-weight: 700; color: #111827; line-height: 1.2; }
+  .metric-change { font-size: 11px; color: #22c55e; margin-top: 2px; }
+
+  /* ── TWO COLUMNS ── */
+  .two-col { display: grid; grid-template-columns: 1fr 430px; gap: 16px; margin-bottom: 20px; }
+
+  /* ── PANEL ── */
+  .panel { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 18px; }
+  .panel-title { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 14px; }
+
+  /* ── SEARCH ── */
+  .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-input {
+    flex: 1; border: 1px solid #d1d5db; border-radius: 7px;
+    padding: 8px 12px; font-size: 13px; color: #374151; outline: none;
+  }
+  .search-input:focus { border-color: #2563eb; }
+  .scan-btn {
+    border: 1px solid #d1d5db; border-radius: 7px; padding: 0 12px;
+    background: #f9fafb; cursor: pointer; font-size: 16px;
+  }
+
+  /* ── CATEGORY TABS ── */
+  .cat-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .cat-tab {
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    border: 1px solid #d1d5db; background: #f9fafb; color: #374151;
+    display: flex; align-items: center; gap: 5px; transition: all .15s;
+  }
+  .cat-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .cat-tab:hover:not(.active) { background: #e5e7eb; }
+
+  /* ── PRODUCTS TABLE ── */
+  .products-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .products-table th {
+    text-align: left; padding: 7px 8px; color: #6b7280;
+    font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid #e5e7eb; font-weight: 600;
+  }
+  .products-table td { padding: 9px 8px; border-bottom: 1px solid #f3f4f6; color: #374151; }
+  .products-table tr:last-child td { border-bottom: none; }
+  .prod-img {
+    width: 36px; height: 36px; border-radius: 6px; object-fit: cover;
+    background: #f3f4f6; display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .prod-name { font-weight: 600; color: #111827; font-size: 13px; }
+  .prod-code { color: #9ca3af; font-size: 11px; }
+  .stock-num { color: #22c55e; font-weight: 600; }
+  .stock-num.low { color: #f97316; }
+  .add-btn {
+    background: none; border: 1px solid #d1d5db; border-radius: 6px;
+    padding: 5px 12px; font-size: 12px; color: #374151; cursor: pointer;
+    display: flex; align-items: center; gap: 5px; transition: all .15s; white-space: nowrap;
+  }
+  .add-btn:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+  .see-all { font-size: 12px; color: #2563eb; cursor: pointer; text-decoration: none; }
+  .prod-count { color: #6b7280; font-size: 12px; }
+  .table-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+
+  /* ── CART / VENTA ACTUAL ── */
+  .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .clear-btn {
+    background: none; border: 1px solid #fca5a5; border-radius: 6px;
+    padding: 4px 10px; font-size: 12px; color: #ef4444; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .cart-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .cart-table th {
+    text-align: left; padding: 6px 6px 8px; color: #6b7280;
+    font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid #e5e7eb; font-weight: 600;
+  }
+  .cart-table td { padding: 10px 6px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+  .cart-table tr:last-child td { border-bottom: none; }
+  .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 22px; height: 22px; border-radius: 5px; border: 1px solid #d1d5db;
+    background: #f9fafb; cursor: pointer; font-size: 14px; display: flex;
+    align-items: center; justify-content: center; color: #374151;
+  }
+  .qty-btn:hover { background: #e5e7eb; }
+  .qty-val { font-weight: 600; min-width: 18px; text-align: center; font-size: 13px; }
+  .del-btn { background: none; border: none; cursor: pointer; color: #ef4444; font-size: 16px; }
+  .cart-img { font-size: 20px; }
+
+  /* ── TOTALS ── */
+  .totals { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
+  .total-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #374151; }
+  .total-row.big { font-size: 16px; font-weight: 700; color: #111827; margin-top: 8px; }
+  .total-row.big span:last-child { color: #2563eb; font-size: 20px; }
+  .discount-input {
+    border: 1px solid #d1d5db; border-radius: 5px; padding: 3px 8px;
+    font-size: 12px; width: 70px; text-align: right; outline: none;
+  }
+
+  /* ── PAYMENT BUTTONS ── */
+  .pay-main {
+    width: 100%; background: #16a34a; color: #fff; border: none;
+    border-radius: 8px; padding: 13px; font-size: 14px; font-weight: 700;
+    cursor: pointer; margin-top: 14px; display: flex; align-items: center;
+    justify-content: center; gap: 8px; transition: background .15s;
+  }
+  .pay-main:hover { background: #15803d; }
+  .pay-methods { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 8px; }
+  .pay-method {
+    border: 1px solid #d1d5db; border-radius: 7px; padding: 9px 6px;
+    font-size: 12px; background: #fff; cursor: pointer; color: #374151;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all .15s;
+  }
+  .pay-method:hover { border-color: #2563eb; color: #2563eb; }
+  .pay-method.active { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+
+  /* ── RECENT SALES TABLE ── */
+  .recent-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .recent-table th {
+    text-align: left; padding: 8px 10px; color: #6b7280;
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid #e5e7eb; font-weight: 600;
+  }
+  .recent-table td { padding: 10px 10px; border-bottom: 1px solid #f3f4f6; color: #374151; }
+  .status-badge {
+    display: inline-block; padding: 2px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .status-badge.completed { background: #dcfce7; color: #16a34a; }
+  .status-badge.pending   { background: #fef9c3; color: #ca8a04; }
+  .status-badge.cancelled { background: #fee2e2; color: #dc2626; }
+  .view-btn {
+    border: 1px solid #d1d5db; border-radius: 5px; padding: 4px 10px;
+    font-size: 11px; background: #fff; cursor: pointer; color: #374151;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .view-btn:hover { border-color: #2563eb; color: #2563eb; }
+  .footer { text-align: center; font-size: 11px; color: #9ca3af; padding: 14px; border-top: 1px solid #e5e7eb; background: #fff; flex-shrink: 0; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; top: 16px; right: 16px; background: #1e293b; color: #fff;
+    padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 9999;
+    opacity: 0; transform: translateY(-10px); transition: all .25s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Música de fondo -->
+<audio id="bg-music" loop autoplay style="display:none;">
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon-wrap">🛒</div>
+    <span>Sistema<br>de Ventas</span>
+  </div>
+
+  <div class="sidebar-section">Menú Principal</div>
+
+  <a class="sidebar-item" href="#"><span class="icon">🏠</span> Dashboard</a>
+
+  <a class="sidebar-item active" href="#" onclick="setSection('ventas')"><span class="icon">🛒</span> Ventas</a>
+  <a class="sidebar-sub active" href="#" onclick="setSection('ventas')"><span class="dot"></span> Nueva Venta</a>
+  <a class="sidebar-sub" href="#" onclick="setSection('ventas')">Historial de Ventas</a>
+  <a class="sidebar-sub" href="#" onclick="setSection('ventas')">Devoluciones</a>
+
+  <a class="sidebar-item" href="#" onclick="setSection('productos')"><span class="icon">📦</span> Productos</a>
+  <a class="sidebar-item" href="#" onclick="setSection('clientes')"><span class="icon">👥</span> Clientes</a>
+  <a class="sidebar-item" href="#" onclick="setSection('proveedores')"><span class="icon">🏭</span> Proveedores</a>
+  <a class="sidebar-item" href="#" onclick="setSection('reportes')"><span class="icon">📈</span> Reportes</a>
+  <a class="sidebar-item" href="#" onclick="setSection('ventas')"><span class="icon">👤</span> Usuarios</a>
+  <a class="sidebar-item" href="#" onclick="setSection('configuracion')"><span class="icon">⚙️</span> Configuración</a>
+
+  <div class="sidebar-summary">
+    <h4>Resumen del Día</h4>
+    <div class="sum-item"><span class="sum-icon">🛒</span><div><div style="font-size:11px">Ventas del día</div><div class="sum-val" id="sum-ventas">$0.00</div></div></div>
+    <div class="sum-item"><span class="sum-icon">🧾</span><div><div style="font-size:11px">Ventas realizadas</div><div class="sum-val blue" id="sum-count">0</div></div></div>
+    <div class="sum-item"><span class="sum-icon">📦</span><div><div style="font-size:11px">Productos vendidos</div><div class="sum-val orange" id="sum-prods">0</div></div></div>
+    <div class="sum-item"><span class="sum-icon">💰</span><div><div style="font-size:11px">Ticket promedio</div><div class="sum-val" id="sum-ticket">$0.00</div></div></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger">☰</button>
+      <h1 id="page-title">Nueva Venta</h1>
+    </div>
+    <div class="topbar-right">
+      <button class="notif-btn">🔔<span class="notif-badge">3</span></button>
+      <div class="user-info">
+        <div class="user-avatar">👤</div>
+        <div>
+          <div class="user-name">Administrador</div>
+          <div class="user-email">admin@email.com</div>
+        </div>
+        <span style="font-size:12px;color:#6b7280">▼</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <section id="section-ventas" class="page-section active">
+      <!-- METRICS -->
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-icon purple">🛒</div>
+          <div>
+            <div class="metric-label">Venta del Día</div>
+            <div class="metric-value" id="m-venta">$0.00</div>
+            <div class="metric-change" id="m-venta-pct">+0% vs ayer</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon blue">📋</div>
+          <div>
+            <div class="metric-label">Ventas Realizadas</div>
+            <div class="metric-value" id="m-count">0</div>
+            <div class="metric-change" id="m-count-pct">+0% vs ayer</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon green">💵</div>
+          <div>
+            <div class="metric-label">Ticket Promedio</div>
+            <div class="metric-value" id="m-ticket">$0.00</div>
+            <div class="metric-change">+0% vs ayer</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-icon orange">📦</div>
+          <div>
+            <div class="metric-label">Productos Vendidos</div>
+            <div class="metric-value" id="m-prods">0</div>
+            <div class="metric-change">+0% vs ayer</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TWO COLUMNS -->
+      <div class="two-col">
+
+        <!-- LEFT: PRODUCTOS -->
+        <div class="panel">
+          <div class="panel-title">Agregar productos</div>
+
+          <div class="search-row">
+            <input class="search-input" id="search" type="text" placeholder="Buscar producto por nombre o código..." oninput="filterProducts()"/>
+            <button class="scan-btn" title="Escanear">📷</button>
+          </div>
+
+          <div class="cat-tabs" id="cat-tabs"></div>
+
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="prod-tbody"></tbody>
+          </table>
+          <div class="table-footer">
+            <span class="prod-count" id="prod-count">Mostrando 0 productos</span>
+            <a class="see-all" href="#" onclick="setCategory('Todos'); return false;">Ver todos</a>
+          </div>
+        </div>
+
+        <!-- RIGHT: CARRITO -->
+        <div class="panel" style="display:flex;flex-direction:column;">
+          <div class="cart-header">
+            <div class="panel-title" style="margin-bottom:0">Venta Actual</div>
+            <button class="clear-btn" onclick="clearCart()">🗑 Vaciar venta</button>
+          </div>
+
+          <table class="cart-table">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Cant.</th>
+                <th>Precio</th>
+                <th>Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="cart-tbody"><tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:20px;font-size:13px">Sin productos en la venta</td></tr></tbody>
+          </table>
+
+          <div class="totals">
+            <div class="total-row"><span>Subtotal</span><span id="t-sub">$0.00</span></div>
+            <div class="total-row">
+              <span>Descuento</span>
+              <span style="display:flex;align-items:center;gap:6px">
+                <input class="discount-input" id="discount" type="number" value="0" min="0" oninput="calcTotals()"/>
+                <span id="t-disc">$0.00</span>
+              </span>
+            </div>
+            <div class="total-row"><span>Impuestos (16%)</span><span id="t-tax">$0.00</span></div>
+            <div class="total-row big"><span>TOTAL</span><span id="t-total">$0.00</span></div>
+          </div>
+
+          <button class="pay-main" id="pay-btn" onclick="processPayment()">💳 Cobrar $0.00</button>
+          <div class="pay-methods">
+            <button class="pay-method active" onclick="selectMethod(this,'efectivo')">💵 Efectivo</button>
+            <button class="pay-method" onclick="selectMethod(this,'tarjeta')">💳 Tarjeta</button>
+            <button class="pay-method" onclick="selectMethod(this,'transferencia')">🏦 Transferencia</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VENTAS RECIENTES -->
+      <div class="panel">
+        <div class="panel-title">Ventas Recientes</div>
+        <table class="recent-table">
+          <thead>
+            <tr>
+              <th>Folio</th><th>Fecha</th><th>Cliente</th>
+              <th>Total</th><th>Pago</th><th>Estatus</th><th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="sales-tbody">
+            <tr><td colspan="7" style="text-align:center;color:#9ca3af;padding:20px;">Sin ventas registradas hoy</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="section-productos" class="page-section">
+      <div class="section-row">
+        <div class="panel">
+          <div class="panel-title">Inventario de productos</div>
+          <div class="summary-grid">
+            <div class="info-card">
+              <h3>Total de productos</h3>
+              <p id="summary-total-products">0 productos registrados en el catálogo.</p>
+            </div>
+            <div class="info-card">
+              <h3>Categorías disponibles</h3>
+              <p id="summary-categories">0 categorías de hardware y dispositivos.</p>
+            </div>
+            <div class="info-card">
+              <h3>Productos en stock</h3>
+              <p id="summary-stock-products">0 unidades disponibles.</p>
+            </div>
+            <div class="info-card">
+              <h3>Productos en alerta</h3>
+              <p id="summary-low-stock">0 artículos con stock bajo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Información del catálogo</div>
+          <div class="info-card">
+            <h3>Catálogo tecnológico</h3>
+            <p>Más de 100 referencias de PCs, laptops, componentes, accesorios y dispositivos electrónicos listos para la venta.</p>
+          </div>
+          <div class="info-card">
+            <h3>Proveedor principal</h3>
+            <p>Partner: TechSource, Líder en distribución de hardware para estaciones de trabajo y sistemas de gaming.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Catálogo completo</div>
+        <div class="search-row">
+          <input class="search-input" id="product-search" type="text" placeholder="Buscar producto en el inventario..." oninput="renderProductManagement()"/>
+          <button class="scan-btn" title="Filtrar">🔎</button>
+        </div>
+
+        <div class="cat-tabs" id="cat-tabs-productos"></div>
+
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Código</th>
+              <th>Categoría</th>
+              <th>Precio</th>
+              <th>Stock</th>
+              <th>Proveedor</th>
+            </tr>
+          </thead>
+          <tbody id="prod-mgmt-tbody"></tbody>
+        </table>
+        <div class="table-footer">
+          <span class="prod-count" id="prod-mgmt-count">Mostrando 0 productos</span>
+          <a class="see-all" href="#" onclick="setCategory('Todos'); renderProductManagement(); return false;">Ver todos</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-clientes" class="page-section">
+      <div class="section-row">
+        <div class="panel">
+          <div class="panel-title">Clientes</div>
+          <div class="summary-grid">
+            <div class="info-card">
+              <h3>Clientes activos</h3>
+              <p id="client-count">0 clientes con órdenes recientes.</p>
+            </div>
+            <div class="info-card">
+              <h3>Sector</h3>
+              <p>Clientes de empresa, retail, freelancers y gamers con historial de compras.</p>
+            </div>
+            <div class="info-card">
+              <h3>Preferencias</h3>
+              <p>Equipos completos, componentes para armado y laptops premium son los más solicitados.</p>
+            </div>
+            <div class="info-card">
+              <h3>Último cliente</h3>
+              <p id="client-latest">-</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Lista de clientes</div>
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Empresa</th>
+              <th>Email</th>
+              <th>Teléfono</th>
+              <th>Segmento</th>
+              <th>Registrado</th>
+              <th>Estatus</th>
+            </tr>
+          </thead>
+          <tbody id="clients-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="section-proveedores" class="page-section">
+      <div class="section-row">
+        <div class="panel">
+          <div class="panel-title">Proveedores</div>
+          <div class="summary-grid">
+            <div class="info-card">
+              <h3>Total de proveedores</h3>
+              <p id="supplier-count">0 proveedores activos en el sistema.</p>
+            </div>
+            <div class="info-card">
+              <h3>Tiempo de entrega</h3>
+              <p>Plazos de 24 a 72 horas para hardware y accesorios de stock.</p>
+            </div>
+            <div class="info-card">
+              <h3>Categorías</h3>
+              <p>Distribuidores de componentes, laptops, periféricos y sistemas completos.</p>
+            </div>
+            <div class="info-card">
+              <h3>Top proveedor</h3>
+              <p id="supplier-top">TechSource, especializado en piezas para ensamble de PC.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Directorio de proveedores</div>
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Proveedor</th>
+              <th>Contacto</th>
+              <th>Teléfono</th>
+              <th>Email</th>
+              <th>Categoría</th>
+              <th>País</th>
+              <th>Calificación</th>
+            </tr>
+          </thead>
+          <tbody id="suppliers-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="section-configuracion" class="page-section">
+      <div class="section-row">
+        <div class="panel">
+          <div class="panel-title">Configuración visual</div>
+          <p style="font-size:13px;color:#6b7280;margin-bottom:14px;">Personaliza el aspecto del sitio seleccionando temas y estilos visuales. Los cambios se aplican al panel lateral, encabezado y tarjetas de información.</p>
+          <div class="theme-grid">
+            <div class="theme-option active" data-theme="default" onclick="applyTheme('default')">
+              <div class="theme-swatch default"></div>
+              <strong>Clásico</strong>
+              <span>🌤</span>
+            </div>
+            <div class="theme-option" data-theme="dark" onclick="applyTheme('dark')">
+              <div class="theme-swatch dark"></div>
+              <strong>Oscuro</strong>
+              <span>🌙</span>
+            </div>
+            <div class="theme-option" data-theme="blue" onclick="applyTheme('blue')">
+              <div class="theme-swatch blue"></div>
+              <strong>Azul</strong>
+              <span>💧</span>
+            </div>
+            <div class="theme-option" data-theme="green" onclick="applyTheme('green')">
+              <div class="theme-swatch green"></div>
+              <strong>Verde</strong>
+              <span>🌿</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="font-select">Tamaño de fuente</label>
+            <select id="font-select" onchange="applyFontSize(this.value)">
+              <option value="15">Normal</option>
+              <option value="16">Grande</option>
+              <option value="14">Compacto</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <label>
+              <input type="checkbox" id="compact-check" onchange="toggleCompact(this.checked)" /> Modo compacto
+            </label>
+            <span id="theme-status" style="font-size:13px;color:#6b7280">Tema Clásico activo</span>
+          </div>
+          <div class="setting-row">
+            <label>
+              <input type="checkbox" id="music-mute" onchange="toggleMusic(this.checked)" /> Silenciar música de fondo
+            </label>
+          </div>
+          <div class="setting-row">
+            <label for="music-file">Seleccionar archivo de música</label>
+            <button type="button" onclick="document.getElementById('music-file').click()">Seleccionar Música</button>
+            <span id="music-name" style="font-size:13px;color:#6b7280;margin-left:10px;">Ninguno</span>
+            <input type="file" id="music-file" accept=".mp3" onchange="selectMusicFile(this.files[0])" style="display:none;" />
+          </div>
+        </div>
+      </div>
+    <section id="section-reportes" class="page-section">
+      <div class="section-row">
+        <div class="panel">
+          <div class="panel-title">Ventas por Categoría</div>
+          <div id="chart-sales-category" class="chart-container"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Ingresos Mensuales</div>
+          <div id="chart-revenue-monthly" class="chart-container"></div>
+        </div>
+      </div>
+      <div class="section-row">
+        <div class="panel">
+          <div class="panel-title">Métodos de Pago</div>
+          <div id="chart-payment-methods" class="chart-container"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Ventas por Día de la Semana</div>
+          <div id="chart-sales-weekday" class="chart-container"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Top Productos Vendidos</div>
+        <div id="chart-top-products" class="chart-container"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Resumen de Reportes Falsos</div>
+        <div class="summary-grid">
+          <div class="info-card">
+            <h3>Total Ventas Falsas</h3>
+            <p>$1,250,000 MXN en ventas simuladas este año.</p>
+          </div>
+          <div class="info-card">
+            <h3>Ganancias Netas</h3>
+            <p>$375,000 MXN después de costos inventados.</p>
+          </div>
+          <div class="info-card">
+            <h3>Clientes Nuevos</h3>
+            <p>150 clientes ficticios agregados este mes.</p>
+          </div>
+          <div class="info-card">
+            <h3>Productos Más Vendidos</h3>
+            <p>Procesadores Intel y GPUs NVIDIA lideran las ventas simuladas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /content -->
+
+  <footer class="footer">© 2024 Sistema de Ventas. Todos los derechos reservados.</footer>
+</div><!-- /main -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let cart = [];
+let products = [];
+let sales = [];
+let saleCounter = 14;
+let selectedMethod = 'efectivo';
+let activeCategory = 'Todos';
+let metrics = { total: 0, count: 0, items: 0 };
+let clients = [
+  { id: 1, name: 'Carlos Méndez', company: 'PC GAMER MX', email: 'carlos.mendez@pcgamer.mx', phone: '55 1234 5678', segment: 'Gaming', joined: '12/01/2024', status: 'Activo', address: 'Av. Reforma 123, CDMX', purchases: 15, totalSpent: 45000 },
+  { id: 2, name: 'Ana López', company: 'Soluciones IT', email: 'ana.lopez@solucionesit.com', phone: '55 9876 5432', segment: 'Empresarial', joined: '05/03/2024', status: 'Activo', address: 'Calle Juárez 456, Guadalajara', purchases: 8, totalSpent: 32000 },
+  { id: 3, name: 'Mario Ramírez', company: 'Freelance Tech', email: 'mario.ramirez@freelance.com', phone: '55 5522 1199', segment: 'Freelancer', joined: '21/04/2024', status: 'Activo', address: 'Blvd. Díaz Ordaz 789, Monterrey', purchases: 12, totalSpent: 28000 },
+  { id: 4, name: 'Laura Torres', company: 'Creative Studio', email: 'laura.torres@creative.studio', phone: '55 3344 6677', segment: 'Diseño', joined: '17/05/2024', status: 'Activo', address: 'Paseo de la Reforma 1010, CDMX', purchases: 6, totalSpent: 18000 },
+  { id: 5, name: 'Eduardo Sánchez', company: 'Oficina Viñedo', email: 'eduardo.sanchez@oficinav.com', phone: '55 7765 3344', segment: 'Retail', joined: '30/06/2024', status: 'Activo', address: 'Av. Universidad 2020, Puebla', purchases: 10, totalSpent: 25000 },
+  { id: 6, name: 'Sofía Morales', company: 'Café Digital', email: 'sofia.morales@cafedigital.mx', phone: '55 1188 2200', segment: 'Pymes', joined: '08/07/2024', status: 'Activo', address: 'Calle Hidalgo 303, Querétaro', purchases: 4, totalSpent: 12000 },
+  { id: 7, name: 'Javier Ortega', company: 'Laboratorio Tec', email: 'javier.ortega@laboratoriotec.com', phone: '55 6622 1100', segment: 'Educación', joined: '14/08/2024', status: 'Activo', address: 'Av. Tecnológico 404, León', purchases: 9, totalSpent: 35000 },
+  { id: 8, name: 'Mariana Pérez', company: 'StartUp One', email: 'mariana.perez@startupone.co', phone: '55 9988 7744', segment: 'Startup', joined: '25/08/2024', status: 'Activo', address: 'Calle Reforma 505, Tijuana', purchases: 7, totalSpent: 21000 },
+  { id: 9, name: 'Ricardo Mejía', company: 'DataLab', email: 'ricardo.mejia@datalab.mx', phone: '55 4433 2211', segment: 'Data Center', joined: '10/09/2024', status: 'Activo', address: 'Blvd. Insurgentes 606, Mérida', purchases: 11, totalSpent: 42000 },
+  { id: 10, name: 'Patricia Cruz', company: 'Retail Smart', email: 'patricia.cruz@retailsmart.mx', phone: '55 3322 1100', segment: 'Retail', joined: '01/10/2024', status: 'Activo', address: 'Av. Juárez 707, Chihuahua', purchases: 5, totalSpent: 15000 },
+  { id: 11, name: 'Fernando Díaz', company: 'Tech Innovators', email: 'fernando.diaz@techinnovators.mx', phone: '55 8877 6655', segment: 'Empresarial', joined: '15/10/2024', status: 'Activo', address: 'Calle Morelos 808, Oaxaca', purchases: 13, totalSpent: 48000 },
+  { id: 12, name: 'Gabriela Ruiz', company: 'Gaming Hub', email: 'gabriela.ruiz@gaminghub.mx', phone: '55 5544 3322', segment: 'Gaming', joined: '22/10/2024', status: 'Activo', address: 'Av. Revolución 909, Veracruz', purchases: 18, totalSpent: 55000 },
+  { id: 13, name: 'Luis Herrera', company: 'Consultoría IT', email: 'luis.herrera@consultoriait.com', phone: '55 2211 8877', segment: 'Consultoría', joined: '05/11/2024', status: 'Activo', address: 'Blvd. López Mateos 1010, Toluca', purchases: 6, totalSpent: 19000 },
+  { id: 14, name: 'Isabel Gómez', company: 'Escuela Digital', email: 'isabel.gomez@escueladigital.mx', phone: '55 7788 5544', segment: 'Educación', joined: '12/11/2024', status: 'Activo', address: 'Calle Zaragoza 1111, Aguascalientes', purchases: 8, totalSpent: 26000 },
+  { id: 15, name: 'Diego Vargas', company: 'E-commerce Plus', email: 'diego.vargas@ecommerceplus.mx', phone: '55 6655 4433', segment: 'E-commerce', joined: '20/11/2024', status: 'Activo', address: 'Av. Hidalgo 1212, San Luis Potosí', purchases: 14, totalSpent: 41000 }
+];
+let suppliers = [
+  { id: 1, name: 'TechSource', contact: 'Juliana Torres', phone: '55 8765 4321', email: 'ventas@techsource.com', category: 'Hardware', country: 'México', rating: '4.9', leadTime: '24-48h', address: 'Av. Insurgentes 500, CDMX', products: 120, lastOrder: '05/08/2026' },
+  { id: 2, name: 'LaptopPro', contact: 'Ricardo Vela', phone: '55 2233 4455', email: 'contacto@laptoppro.com', category: 'Laptops', country: 'México', rating: '4.8', leadTime: '48-72h', address: 'Calle Juárez 200, Guadalajara', products: 85, lastOrder: '12/07/2026' },
+  { id: 3, name: 'AudioLine', contact: 'Marina Suárez', phone: '55 5544 9988', email: 'hola@audioline.mx', category: 'Periféricos', country: 'México', rating: '4.7', leadTime: '24-48h', address: 'Blvd. Díaz Ordaz 300, Monterrey', products: 65, lastOrder: '20/07/2026' },
+  { id: 4, name: 'RedConnect', contact: 'Fernando Díaz', phone: '55 1122 3344', email: 'pedidos@redconnect.com', category: 'Red y conectividad', country: 'México', rating: '4.6', leadTime: '24-48h', address: 'Paseo de la Reforma 400, CDMX', products: 50, lastOrder: '15/08/2026' },
+  { id: 5, name: 'GigaPower', contact: 'Lucía Martínez', phone: '55 6677 8899', email: 'support@gigapower.com', category: 'Fuentes', country: 'México', rating: '4.8', leadTime: '48-72h', address: 'Av. Universidad 600, Puebla', products: 40, lastOrder: '28/07/2026' },
+  { id: 6, name: 'CaseMaster', contact: 'Roberto Aguirre', phone: '55 3344 5566', email: 'ventas@casemaster.com', category: 'Gabinetes', country: 'México', rating: '4.7', leadTime: '24-48h', address: 'Calle Hidalgo 700, Querétaro', products: 55, lastOrder: '10/08/2026' },
+  { id: 7, name: 'DisplayWorks', contact: 'Claudia Rojas', phone: '55 7788 9900', email: 'contacto@displayworks.mx', category: 'Monitores', country: 'México', rating: '4.7', leadTime: '48-72h', address: 'Av. Tecnológico 800, León', products: 35, lastOrder: '05/08/2026' },
+  { id: 8, name: 'MemoryHub', contact: 'Julio Herrera', phone: '55 5566 7788', email: 'info@memoryhub.com', category: 'Memoria', country: 'México', rating: '4.6', leadTime: '24-48h', address: 'Blvd. Insurgentes 900, Mérida', products: 45, lastOrder: '22/07/2026' },
+  { id: 9, name: 'CoolTech', contact: 'Andrea Vega', phone: '55 4433 2211', email: 'ventas@cooltech.mx', category: 'Refrigeración', country: 'México', rating: '4.8', leadTime: '24-48h', address: 'Calle Reforma 1000, Tijuana', products: 60, lastOrder: '18/08/2026' },
+  { id: 10, name: 'StoragePlus', contact: 'Miguel Soto', phone: '55 8877 6655', email: 'contacto@storageplus.com', category: 'Almacenamiento', country: 'México', rating: '4.7', leadTime: '48-72h', address: 'Av. Juárez 1100, Chihuahua', products: 70, lastOrder: '30/07/2026' },
+  { id: 11, name: 'InputDevices', contact: 'Paula León', phone: '55 5544 3322', email: 'info@inputdevices.mx', category: 'Periféricos', country: 'México', rating: '4.5', leadTime: '24-48h', address: 'Blvd. López Mateos 1200, Toluca', products: 50, lastOrder: '25/08/2026' },
+  { id: 12, name: 'PowerSupply Co.', contact: 'Carlos Ruiz', phone: '55 2211 8877', email: 'sales@powersupplyco.com', category: 'Fuentes', country: 'México', rating: '4.9', leadTime: '24-48h', address: 'Calle Zaragoza 1300, Aguascalientes', products: 30, lastOrder: '12/08/2026' }
+];
+let selectedTheme = 'default';
+
+function generateDemoProducts() {
+  const groups = [
+    { emoji: '🧠', category: 'Procesadores', items: [
+      ['Intel Core i5-14600K', 329.00], ['Intel Core i7-14700K', 489.00], ['Intel Core i9-14900K', 699.00],
+      ['AMD Ryzen 5 7600X', 239.00], ['AMD Ryzen 7 7800X3D', 449.00], ['AMD Ryzen 9 7950X', 699.00],
+      ['Intel Core i3-13100F', 129.00], ['AMD Ryzen 5 5600G', 169.00]
+    ]},
+    { emoji: '🎮', category: 'Tarjetas Gráficas', items: [
+      ['NVIDIA RTX 4060 Ti', 399.00], ['NVIDIA RTX 4070', 599.00], ['NVIDIA RTX 4080', 1199.00], ['NVIDIA RTX 4090', 1599.00],
+      ['AMD Radeon RX 7600 XT', 349.00], ['AMD Radeon RX 7700 XT', 499.00], ['AMD Radeon RX 7800 XT', 649.00], ['AMD Radeon RX 7900 XT', 899.00],
+      ['NVIDIA RTX 4060', 329.00], ['NVIDIA RTX 4070 Ti', 799.00], ['AMD Radeon RX 7700', 449.00], ['AMD Radeon RX 7900 XTX', 999.00], ['NVIDIA RTX 3050', 249.00]
+    ]},
+    { emoji: '🧩', category: 'Placas Base', items: [
+      ['MSI MAG B660 Tomahawk', 199.00], ['ASUS ROG Strix Z790-E', 429.00], ['Gigabyte AORUS B650 Elite', 209.00],
+      ['ASRock X670E Taichi', 499.00], ['MSI MPG Z690 Carbon', 259.00], ['ASUS TUF Gaming B550M', 139.00], ['Gigabyte Z790 AORUS Elite', 239.00], ['ASUS Prime B660M-K', 119.00],
+      ['MSI PRO B650M-A', 129.00], ['ASUS ROG Strix B760-F', 229.00]
+    ]},
+    { emoji: '💾', category: 'Memorias RAM', items: [
+      ['Corsair Vengeance DDR5 32GB', 139.00], ['G.Skill Trident Z5 32GB', 159.00], ['Kingston FURY 16GB DDR4', 69.00],
+      ['Crucial Ballistix 16GB DDR4', 64.00], ['TeamGroup T-Force 32GB', 129.00], ['ADATA XPG Lancer 32GB', 119.00], ['Patriot Viper Steel 16GB', 59.00], ['Corsair Dominator 64GB', 289.00],
+      ['G.Skill Ripjaws 16GB', 74.00], ['Kingston Fury 32GB', 139.00], ['Corsair Vengeance 16GB', 79.00], ['Crucial DDR5 16GB', 99.00]
+    ]},
+    { emoji: '💿', category: 'SSD NVMe', items: [
+      ['Samsung 980 Pro 1TB', 149.00], ['WD Black SN850 1TB', 139.00], ['Crucial P5 Plus 1TB', 119.00],
+      ['Kingston KC3000 1TB', 129.00], ['Corsair MP600 2TB', 209.00], ['Sabrent Rocket 4 Plus 2TB', 259.00], ['Seagate FireCuda 530 1TB', 179.00], ['PNY XLR8 CS3140 2TB', 239.00],
+      ['ADATA XPG Gammix 1TB', 109.00], ['TeamGroup T-Force 1TB', 115.00]
+    ]},
+    { emoji: '🖴', category: 'Discos Duros', items: [
+      ['Seagate Barracuda 2TB', 59.00], ['WD Blue 2TB', 64.00], ['Seagate IronWolf 4TB', 109.00],
+      ['WD Red 4TB', 119.00], ['Toshiba P300 3TB', 84.00], ['Seagate FireCuda 2TB', 89.00], ['WD Blue 1TB', 39.00], ['Toshiba X300 4TB', 129.00]
+    ]},
+    { emoji: '⚡', category: 'Fuentes de Poder', items: [
+      ['Corsair RM750x', 119.00], ['Seasonic Focus GX-850', 139.00], ['EVGA SuperNOVA 850W', 149.00],
+      ['Cooler Master MWE Gold 650W', 89.00], ['Thermaltake Toughpower 750W', 129.00], ['Corsair HX1000', 229.00], ['NZXT C650', 99.00], ['SilverStone Strider 850W', 119.00]
+    ]},
+    { emoji: '🧱', category: 'Gabinetes', items: [
+      ['NZXT H510', 79.00], ['Corsair 4000D', 94.00], ['Lian Li Lancool II', 119.00],
+      ['Phanteks Eclipse P400A', 89.00], ['Cooler Master TD500 Mesh', 99.00], ['Fractal Design Meshify C', 109.00], ['Thermaltake Versa H18', 69.00], ['Corsair iCUE 5000X', 169.00]
+    ]},
+    { emoji: '🖥️', category: 'Monitores', items: [
+      ['LG UltraGear 27" 144Hz', 279.00], ['Samsung Odyssey G5 27"', 259.00], ['AOC 24G2 24"', 169.00],
+      ['MSI Optix MAG274QRF', 319.00], ['Dell S2721DGF', 289.00], ['Gigabyte M27Q', 319.00], ['BenQ EX2780Q', 399.00], ['ASUS TUF VG27AQ', 329.00]
+    ]},
+    { emoji: '💻', category: 'Laptops', items: [
+      ['Dell XPS 15', 1699.00], ['HP Pavilion 14', 899.00], ['Lenovo Legion 5', 1199.00],
+      ['Acer Nitro 16', 999.00], ['ASUS ROG Strix G16', 1599.00], ['MSI Stealth 15', 1499.00], ['Apple MacBook Air M2', 1249.00], ['Microsoft Surface Laptop 5', 1299.00],
+      ['Lenovo ThinkPad E14', 849.00], ['HP Omen 16', 1399.00], ['ASUS ZenBook 14', 1099.00], ['Acer Swift 3', 799.00]
+    ]},
+    { emoji: '⌨️', category: 'Periféricos', items: [
+      ['Logitech G502 Mouse', 69.00], ['Razer BlackWidow', 129.00], ['Corsair K70 RGB', 149.00],
+      ['HyperX Alloy FPS', 99.00], ['Logitech MX Keys', 119.00], ['SteelSeries Apex 7', 139.00], ['Razer DeathAdder', 49.00], ['Cooler Master CK552', 89.00],
+      ['Logitech C920 Webcam', 89.00], ['Razer Kraken X', 59.00]
+    ]},
+    { emoji: '📶', category: 'Red y Conectividad', items: [
+      ['TP-Link Archer AX50', 139.00], ['ASUS RT-AX55', 129.00], ['Netgear Nighthawk AX4', 149.00],
+      ['Google Nest Wifi', 169.00], ['Ubiquiti UniFi AP AC', 129.00], ['Cisco Meraki Go', 179.00], ['TP-Link RE650 Extender', 79.00], ['D-Link DGS-108 Switch', 45.00]
+    ]},
+    { emoji: '🔌', category: 'Accesorios', items: [
+      ['Cargador USB-C 65W', 29.00], ['Base para laptop', 35.00], ['Hub USB 7 puertos', 49.00],
+      ['Soporte VESA', 39.00], ['Micrófono USB', 69.00], ['Audífonos Bluetooth', 89.00], ['Mousepad XL', 19.00], ['Cable HDMI 2.1', 24.00],
+      ['Kit de limpieza para PC', 18.00], ['Adaptador USB-C a Ethernet', 24.00]
+    ]}
+  ];
+  let id = 1;
+  const products = [];
+  groups.forEach(group => {
+    group.items.forEach(item => {
+      products.push({
+        id: id,
+        name: item[0],
+        code: `PC${String(id).padStart(3, '0')}`,
+        price: item[1],
+        category: group.category,
+        stock: 8 + ((id * 7) % 45),
+        image: group.emoji,
+        supplier: group.category === 'Laptops' ? 'LaptopPro' : 'TechSource',
+        description: `${group.category} de alto rendimiento para ventas y armado de sistemas.`
+      });
+      id += 1;
+    });
+  });
+  return products;
+}
+
+// ── INIT: load from API or fallback ─
+async function init() {
+  try {
+    const r = await fetch('/api/products');
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    products = data.map(p => ({ ...p, image: p.image || '📦' }));
+  } catch {
+    // FALLBACK demo data (se reemplaza con DB real)
+    products = generateDemoProducts();
+  }
+
+  try {
+    const r = await fetch('/api/clients');
+    if (!r.ok) throw new Error();
+    clients = await r.json();
+  } catch {
+    // FALLBACK demo data
+    clients = [
+      { id: 1, name: 'Carlos Méndez', company: 'PC GAMER MX', email: 'carlos.mendez@pcgamer.mx', phone: '55 1234 5678', segment: 'Gaming', joined: '12/01/2024', status: 'Activo', address: 'Av. Reforma 123, CDMX', purchases: 15, totalSpent: 45000 },
+      { id: 2, name: 'Ana López', company: 'Soluciones IT', email: 'ana.lopez@solucionesit.com', phone: '55 9876 5432', segment: 'Empresarial', joined: '05/03/2024', status: 'Activo', address: 'Calle Juárez 456, Guadalajara', purchases: 8, totalSpent: 32000 },
+      { id: 3, name: 'Mario Ramírez', company: 'Freelance Tech', email: 'mario.ramirez@freelance.com', phone: '55 5522 1199', segment: 'Freelancer', joined: '21/04/2024', status: 'Activo', address: 'Blvd. Díaz Ordaz 789, Monterrey', purchases: 12, totalSpent: 28000 },
+      { id: 4, name: 'Laura Torres', company: 'Creative Studio', email: 'laura.torres@creative.studio', phone: '55 3344 6677', segment: 'Diseño', joined: '17/05/2024', status: 'Activo', address: 'Paseo de la Reforma 1010, CDMX', purchases: 6, totalSpent: 18000 },
+      { id: 5, name: 'Eduardo Sánchez', company: 'Oficina Viñedo', email: 'eduardo.sanchez@oficinav.com', phone: '55 7765 3344', segment: 'Retail', joined: '30/06/2024', status: 'Activo', address: 'Av. Universidad 2020, Puebla', purchases: 10, totalSpent: 25000 },
+      { id: 6, name: 'Sofía Morales', company: 'Café Digital', email: 'sofia.morales@cafedigital.mx', phone: '55 1188 2200', segment: 'Pymes', joined: '08/07/2024', status: 'Activo', address: 'Calle Hidalgo 303, Querétaro', purchases: 4, totalSpent: 12000 },
+      { id: 7, name: 'Javier Ortega', company: 'Laboratorio Tec', email: 'javier.ortega@laboratoriotec.com', phone: '55 6622 1100', segment: 'Educación', joined: '14/08/2024', status: 'Activo', address: 'Av. Tecnológico 404, León', purchases: 9, totalSpent: 35000 },
+      { id: 8, name: 'Mariana Pérez', company: 'StartUp One', email: 'mariana.perez@startupone.co', phone: '55 9988 7744', segment: 'Startup', joined: '25/08/2024', status: 'Activo', address: 'Calle Reforma 505, Tijuana', purchases: 7, totalSpent: 21000 },
+      { id: 9, name: 'Ricardo Mejía', company: 'DataLab', email: 'ricardo.mejia@datalab.mx', phone: '55 4433 2211', segment: 'Data Center', joined: '10/09/2024', status: 'Activo', address: 'Blvd. Insurgentes 606, Mérida', purchases: 11, totalSpent: 42000 },
+      { id: 10, name: 'Patricia Cruz', company: 'Retail Smart', email: 'patricia.cruz@retailsmart.mx', phone: '55 3322 1100', segment: 'Retail', joined: '01/10/2024', status: 'Activo', address: 'Av. Juárez 707, Chihuahua', purchases: 5, totalSpent: 15000 },
+      { id: 11, name: 'Fernando Díaz', company: 'Tech Innovators', email: 'fernando.diaz@techinnovators.mx', phone: '55 8877 6655', segment: 'Empresarial', joined: '15/10/2024', status: 'Activo', address: 'Calle Morelos 808, Oaxaca', purchases: 13, totalSpent: 48000 },
+      { id: 12, name: 'Gabriela Ruiz', company: 'Gaming Hub', email: 'gabriela.ruiz@gaminghub.mx', phone: '55 5544 3322', segment: 'Gaming', joined: '22/10/2024', status: 'Activo', address: 'Av. Revolución 909, Veracruz', purchases: 18, totalSpent: 55000 },
+      { id: 13, name: 'Luis Herrera', company: 'Consultoría IT', email: 'luis.herrera@consultoriait.com', phone: '55 2211 8877', segment: 'Consultoría', joined: '05/11/2024', status: 'Activo', address: 'Blvd. López Mateos 1010, Toluca', purchases: 6, totalSpent: 19000 },
+      { id: 14, name: 'Isabel Gómez', company: 'Escuela Digital', email: 'isabel.gomez@escueladigital.mx', phone: '55 7788 5544', segment: 'Educación', joined: '12/11/2024', status: 'Activo', address: 'Calle Zaragoza 1111, Aguascalientes', purchases: 8, totalSpent: 26000 },
+      { id: 15, name: 'Diego Vargas', company: 'E-commerce Plus', email: 'diego.vargas@ecommerceplus.mx', phone: '55 6655 4433', segment: 'E-commerce', joined: '20/11/2024', status: 'Activo', address: 'Av. Hidalgo 1212, San Luis Potosí', purchases: 14, totalSpent: 41000 }
+    ];
+  }
+
+  try {
+    const r = await fetch('/api/suppliers');
+    if (!r.ok) throw new Error();
+    suppliers = await r.json();
+  } catch {
+    // FALLBACK demo data
+    suppliers = [
+      { id: 1, name: 'TechSource', contact: 'Juliana Torres', phone: '55 8765 4321', email: 'ventas@techsource.com', category: 'Hardware', country: 'México', rating: '4.9', leadTime: '24-48h', address: 'Av. Insurgentes 500, CDMX', products: 120, lastOrder: '05/08/2026' },
+      { id: 2, name: 'LaptopPro', contact: 'Ricardo Vela', phone: '55 2233 4455', email: 'contacto@laptoppro.com', category: 'Laptops', country: 'México', rating: '4.8', leadTime: '48-72h', address: 'Calle Juárez 200, Guadalajara', products: 85, lastOrder: '12/07/2026' },
+      { id: 3, name: 'AudioLine', contact: 'Marina Suárez', phone: '55 5544 9988', email: 'hola@audioline.mx', category: 'Periféricos', country: 'México', rating: '4.7', leadTime: '24-48h', address: 'Blvd. Díaz Ordaz 300, Monterrey', products: 65, lastOrder: '20/07/2026' },
+      { id: 4, name: 'RedConnect', contact: 'Fernando Díaz', phone: '55 1122 3344', email: 'pedidos@redconnect.com', category: 'Red y conectividad', country: 'México', rating: '4.6', leadTime: '24-48h', address: 'Paseo de la Reforma 400, CDMX', products: 50, lastOrder: '15/08/2026' },
+      { id: 5, name: 'GigaPower', contact: 'Lucía Martínez', phone: '55 6677 8899', email: 'support@gigapower.com', category: 'Fuentes', country: 'México', rating: '4.8', leadTime: '48-72h', address: 'Av. Universidad 600, Puebla', products: 40, lastOrder: '28/07/2026' },
+      { id: 6, name: 'CaseMaster', contact: 'Roberto Aguirre', phone: '55 3344 5566', email: 'ventas@casemaster.com', category: 'Gabinetes', country: 'México', rating: '4.7', leadTime: '24-48h', address: 'Calle Hidalgo 700, Querétaro', products: 55, lastOrder: '10/08/2026' },
+      { id: 7, name: 'DisplayWorks', contact: 'Claudia Rojas', phone: '55 7788 9900', email: 'contacto@displayworks.mx', category: 'Monitores', country: 'México', rating: '4.7', leadTime: '48-72h', address: 'Av. Tecnológico 800, León', products: 35, lastOrder: '05/08/2026' },
+      { id: 8, name: 'MemoryHub', contact: 'Julio Herrera', phone: '55 5566 7788', email: 'info@memoryhub.com', category: 'Memoria', country: 'México', rating: '4.6', leadTime: '24-48h', address: 'Blvd. Insurgentes 900, Mérida', products: 45, lastOrder: '22/07/2026' },
+      { id: 9, name: 'CoolTech', contact: 'Andrea Vega', phone: '55 4433 2211', email: 'ventas@cooltech.mx', category: 'Refrigeración', country: 'México', rating: '4.8', leadTime: '24-48h', address: 'Calle Reforma 1000, Tijuana', products: 60, lastOrder: '18/08/2026' },
+      { id: 10, name: 'StoragePlus', contact: 'Miguel Soto', phone: '55 8877 6655', email: 'contacto@storageplus.com', category: 'Almacenamiento', country: 'México', rating: '4.7', leadTime: '48-72h', address: 'Av. Juárez 1100, Chihuahua', products: 70, lastOrder: '30/07/2026' },
+      { id: 11, name: 'InputDevices', contact: 'Paula León', phone: '55 5544 3322', email: 'info@inputdevices.mx', category: 'Periféricos', country: 'México', rating: '4.5', leadTime: '24-48h', address: 'Blvd. López Mateos 1200, Toluca', products: 50, lastOrder: '25/08/2026' },
+      { id: 12, name: 'PowerSupply Co.', contact: 'Carlos Ruiz', phone: '55 2211 8877', email: 'sales@powersupplyco.com', category: 'Fuentes', country: 'México', rating: '4.9', leadTime: '24-48h', address: 'Calle Zaragoza 1300, Aguascalientes', products: 30, lastOrder: '12/08/2026' }
+    ];
+  }
+
+  try {
+    const r = await fetch('/api/sales/today');
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    sales = data;
+    recalcMetrics();
+  } catch { /* no sales yet */ }
+
+  buildCategoryTabs();
+  renderProducts();
+  renderProductManagement();
+  renderClients();
+  renderSuppliers();
+  renderReports();
+  applyTheme(selectedTheme);
+  renderSales();
+  document.getElementById('music-name').textContent = 'music.mp3';
+}
+
+// ── CATEGORIES ──
+function buildCategoryTabs() {
+  const cats = ['Todos', ...new Set(products.map(p => p.category))];
+  ['cat-tabs', 'cat-tabs-productos'].forEach(tabId => {
+    const container = document.getElementById(tabId);
+    if (!container) return;
+    container.innerHTML = cats.map(c =>
+      `<button class="cat-tab ${c === activeCategory ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`
+    ).join('');
+  });
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  buildCategoryTabs();
+  renderProducts();
+  renderProductManagement();
+}
+
+function setSection(section) {
+  document.querySelectorAll('.page-section').forEach(sec => sec.classList.toggle('active', sec.id === `section-${section}`));
+  document.querySelectorAll('.sidebar-item, .sidebar-sub').forEach(el => {
+    const target = el.getAttribute('onclick') || '';
+    el.classList.toggle('active', target.includes(`setSection('${section}')`));
+  });
+  const titles = {
+    ventas: 'Nueva Venta',
+    productos: 'Inventario',
+    clientes: 'Clientes',
+    proveedores: 'Proveedores',
+    reportes: 'Reportes',
+    configuracion: 'Configuración'
+  };
+  document.getElementById('page-title').textContent = titles[section] || 'Sistema de Ventas';
+  if (section === 'productos') renderProductManagement();
+  if (section === 'clientes') renderClients();
+  if (section === 'proveedores') renderSuppliers();
+  if (section === 'reportes') renderReports();
+}
+
+function renderProductManagement() {
+  const q = (document.getElementById('product-search')?.value || '').toLowerCase();
+  const filtered = products.filter(p => {
+    const matchCat = activeCategory === 'Todos' || p.category === activeCategory;
+    const matchQ = !q || p.name.toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  document.getElementById('prod-mgmt-count').textContent = `Mostrando ${filtered.length} de ${products.length} productos`;
+  document.getElementById('summary-total-products').textContent = `${products.length} productos registrados en el catálogo.`;
+  document.getElementById('summary-categories').textContent = `${new Set(products.map(p => p.category)).size} categorías de hardware y dispositivos.`;
+  const stockTotal = products.reduce((sum, p) => sum + p.stock, 0);
+  document.getElementById('summary-stock-products').textContent = `${stockTotal} unidades disponibles en inventario.`;
+  const lowStockCount = products.filter(p => p.stock < 10).length;
+  document.getElementById('summary-low-stock').textContent = `${lowStockCount} articles con stock bajo.`;
+
+  const tbody = document.getElementById('prod-mgmt-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#9ca3af;padding:20px">Sin resultados</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(p => `
+    <tr>
+      <td>${p.name}</td>
+      <td>${p.code}</td>
+      <td>${p.category}</td>
+      <td>$${p.price.toFixed(2)}</td>
+      <td><span class="stock-num ${p.stock < 10 ? 'low' : ''}">${p.stock}</span></td>
+      <td>${p.supplier || 'TechSource'}</td>
+    </tr>
+  `).join('');
+}
+
+function renderClients() {
+  const tbody = document.getElementById('clients-tbody');
+  tbody.innerHTML = clients.map(c => `
+    <tr>
+      <td>${c.name}</td>
+      <td>${c.company}</td>
+      <td>${c.email}</td>
+      <td>${c.phone}</td>
+      <td>${c.segment}</td>
+      <td>${c.joined}</td>
+      <td>${c.status}</td>
+    </tr>
+  `).join('');
+  document.getElementById('client-count').textContent = `${clients.length} clientes registrados.`;
+  document.getElementById('client-latest').textContent = clients[0]?.name || '-';
+}
+
+function renderSuppliers() {
+  const tbody = document.getElementById('suppliers-tbody');
+  tbody.innerHTML = suppliers.map(s => `
+    <tr>
+      <td>${s.name}</td>
+      <td>${s.contact}</td>
+      <td>${s.phone}</td>
+      <td>${s.email}</td>
+      <td>${s.category}</td>
+      <td>${s.country}</td>
+      <td>${s.rating}</td>
+    </tr>
+  `).join('');
+  document.getElementById('supplier-count').textContent = `${suppliers.length} proveedores activos.`;
+  document.getElementById('supplier-top').textContent = suppliers[0]?.name || 'TechSource';
+}
+
+function renderReports() {
+  // Datos falsos para ventas por categoría
+  const categories = ['Procesadores', 'Tarjetas Gráficas', 'Placas Base', 'Memorias RAM', 'SSD NVMe', 'Fuentes de Poder', 'Gabinetes', 'Monitores', 'Laptops', 'Periféricos'];
+  const categorySales = {};
+  categories.forEach(cat => {
+    categorySales[cat] = Math.floor(Math.random() * 50000) + 10000; // Ventas falsas entre 10k y 60k
+  });
+  const maxCat = Math.max(...Object.values(categorySales));
+  const catContainer = document.getElementById('chart-sales-category');
+  catContainer.innerHTML = `
+    <div class="bar-chart">
+      ${Object.keys(categorySales).map(cat => {
+        const height = (categorySales[cat] / maxCat) * 100;
+        return `<div class="bar" style="height: ${height}%">
+          <div class="bar-value">$${categorySales[cat]}</div>
+          <div class="bar-label">${cat.split(' ')[0]}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  // Ingresos mensuales falsos
+  const monthlyRevenue = Array.from({length: 12}, () => Math.floor(Math.random() * 50000) + 20000); // 12 meses falsos
+  const maxRev = Math.max(...monthlyRevenue);
+  const revContainer = document.getElementById('chart-revenue-monthly');
+  revContainer.innerHTML = `
+    <div class="bar-chart">
+      ${monthlyRevenue.map((rev, i) => {
+        const height = (rev / maxRev) * 100;
+        return `<div class="bar" style="height: ${height}%">
+          <div class="bar-value">$${rev}</div>
+          <div class="bar-label">${['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][i]}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  // Métodos de pago falsos (gráfico de pastel)
+  const paymentMethods = { 'Efectivo': 35, 'Tarjeta': 45, 'Transferencia': 20 };
+  const totalPayments = Object.values(paymentMethods).reduce((a,b)=>a+b,0);
+  let cumulative = 0;
+  const gradients = [];
+  const colors = ['#2563eb', '#60a5fa', '#93c5fd'];
+  let colorIndex = 0;
+  for (const [method, value] of Object.entries(paymentMethods)) {
+    const percentage = (value / totalPayments) * 100;
+    gradients.push(`${colors[colorIndex]} ${cumulative}% ${cumulative + percentage}%`);
+    cumulative += percentage;
+    colorIndex++;
+  }
+  const pieContainer = document.getElementById('chart-payment-methods');
+  pieContainer.innerHTML = `
+    <div class="pie-chart" style="background: conic-gradient(${gradients.join(', ')});"></div>
+    <div class="pie-legend">
+      ${Object.keys(paymentMethods).map((method, i) => `<div><span class="dot" style="background: ${colors[i]};"></span>${method}: ${paymentMethods[method]}%</div>`).join('')}
+    </div>
+  `;
+
+  // Ventas por día de la semana falsas
+  const weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const weekdaySales = weekdays.map(() => Math.floor(Math.random() * 10000) + 5000);
+  const maxWeekday = Math.max(...weekdaySales);
+  const weekdayContainer = document.getElementById('chart-sales-weekday');
+  weekdayContainer.innerHTML = `
+    <div class="bar-chart">
+      ${weekdaySales.map((sales, i) => {
+        const height = (sales / maxWeekday) * 100;
+        return `<div class="bar" style="height: ${height}%">
+          <div class="bar-value">$${sales}</div>
+          <div class="bar-label">${weekdays[i]}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  // Top productos falsos
+  const topProducts = products.slice(0, 8).map(p => ({ name: p.name, sales: Math.floor(Math.random() * 200) + 50 }));
+  const maxTop = Math.max(...topProducts.map(p => p.sales));
+  const topContainer = document.getElementById('chart-top-products');
+  topContainer.innerHTML = `
+    <div class="bar-chart">
+      ${topProducts.map(p => {
+        const height = (p.sales / maxTop) * 100;
+        return `<div class="bar" style="height: ${height}%">
+          <div class="bar-value">${p.sales}</div>
+          <div class="bar-label">${p.name.split(' ')[0]}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function applyTheme(theme) {
+  document.body.classList.remove('theme-default', 'theme-dark', 'theme-blue', 'theme-green');
+  document.body.classList.add(`theme-${theme}`);
+  selectedTheme = theme;
+  document.querySelectorAll('.theme-option').forEach(el => el.classList.toggle('active', el.dataset.theme === theme));
+  document.getElementById('theme-status').textContent = `Tema ${theme === 'default' ? 'Clásico' : theme === 'dark' ? 'Oscuro' : theme === 'blue' ? 'Azul' : 'Verde'} activo`;
+}
+
+function applyFontSize(size) {
+  document.body.style.fontSize = `${size}px`;
+}
+
+function toggleCompact(enabled) {
+  document.body.classList.toggle('compact-mode', enabled);
+}
+
+function toggleMusic(muted) {
+  const audio = document.getElementById('bg-music');
+  audio.muted = muted;
+}
+
+function selectMusicFile(file) {
+  if (file) {
+    const audio = document.getElementById('bg-music');
+    const url = URL.createObjectURL(file);
+    audio.src = url;
+    audio.play().catch(e => console.log('Error al reproducir:', e));
+    document.getElementById('music-name').textContent = file.name;
+  }
+}
+
+// ── PRODUCTS ──
+function filterProducts() { renderProducts(); }
+
+function renderProducts() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const filtered = products.filter(p => {
+    const matchCat = activeCategory === 'Todos' || p.category === activeCategory;
+    const matchQ = !q || p.name.toLowerCase().includes(q) || (p.code||'').toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  document.getElementById('prod-count').textContent = `Mostrando ${filtered.length} de ${products.length} productos`;
+
+  const tbody = document.getElementById('prod-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:#9ca3af;padding:20px">Sin resultados</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(p => `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="prod-img">${p.image || '📦'}</div>
+          <div>
+            <div class="prod-name">${p.name}</div>
+            <div class="prod-code">${p.code || 'P00' + p.id}</div>
+          </div>
+        </div>
+      </td>
+      <td>$${p.price.toFixed(2)}</td>
+      <td><span class="stock-num ${p.stock < 10 ? 'low' : ''}">${p.stock}</span></td>
+      <td>
+        <button class="add-btn" onclick="addToCart(${p.id})">
+          ➕ Agregar
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── CART ──
+function addToCart(productId) {
+  const prod = products.find(p => p.id === productId);
+  if (!prod || prod.stock <= 0) { showToast('Sin stock disponible'); return; }
+  const existing = cart.find(i => i.id === productId);
+  if (existing) {
+    if (existing.qty >= prod.stock) { showToast('Stock insuficiente'); return; }
+    existing.qty++;
+  } else {
+    cart.push({ ...prod, qty: 1 });
+  }
+  renderCart();
+  showToast(`${prod.name} agregado`);
+}
+
+function changeQty(productId, delta) {
+  const item = cart.find(i => i.id === productId);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter(i => i.id !== productId);
+  renderCart();
+}
+
+function removeFromCart(productId) {
+  cart = cart.filter(i => i.id !== productId);
+  renderCart();
+}
+
+function clearCart() {
+  cart = [];
+  document.getElementById('discount').value = 0;
+  renderCart();
+}
+
+function renderCart() {
+  const tbody = document.getElementById('cart-tbody');
+  if (!cart.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#9ca3af;padding:20px;font-size:13px">Sin productos en la venta</td></tr>`;
+  } else {
+    tbody.innerHTML = cart.map(item => `
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="cart-img">${item.image || '📦'}</span>
+            <span style="font-size:12px;font-weight:600;color:#111827">${item.name}</span>
+          </div>
+        </td>
+        <td>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+            <span class="qty-val">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+          </div>
+        </td>
+        <td>$${item.price.toFixed(2)}</td>
+        <td>$${(item.price * item.qty).toFixed(2)}</td>
+        <td><button class="del-btn" onclick="removeFromCart(${item.id})">🗑</button></td>
+      </tr>
+    `).join('');
+  }
+  calcTotals();
+}
+
+function calcTotals() {
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const discount = parseFloat(document.getElementById('discount').value) || 0;
+  const taxable  = subtotal - discount;
+  const tax      = taxable * 0.16;
+  const total    = taxable + tax;
+
+  document.getElementById('t-sub').textContent   = `$${subtotal.toFixed(2)}`;
+  document.getElementById('t-disc').textContent  = `-$${discount.toFixed(2)}`;
+  document.getElementById('t-tax').textContent   = `$${tax.toFixed(2)}`;
+  document.getElementById('t-total').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('pay-btn').textContent = `💳 Cobrar $${total.toFixed(2)}`;
+}
+
+// ── PAYMENT ──
+function selectMethod(btn, method) {
+  selectedMethod = method;
+  document.querySelectorAll('.pay-method').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function processPayment() {
+  if (!cart.length) { showToast('Agrega productos primero'); return; }
+
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const discount = parseFloat(document.getElementById('discount').value) || 0;
+  const total    = (subtotal - discount) * 1.16;
+
+  const sale = {
+    folio: `V${String(++saleCounter).padStart(4,'0')}`,
+    date: new Date().toLocaleString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+    client: 'Cliente General',
+    total,
+    method: selectedMethod,
+    status: 'completed',
+    items: [...cart]
+  };
+
+  // POST to API
+  try {
+    await fetch('/api/sales', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        user_id: 1,
+        total,
+        shipping_address: 'Venta en tienda',
+        items: cart.map(i => ({ product_id: i.id, quantity: i.qty, price: i.price })),
+        payment_method: selectedMethod
+      })
+    });
+  } catch { /* offline, guarda localmente */ }
+
+  sales.unshift(sale);
+  metrics.total  += total;
+  metrics.count  += 1;
+  metrics.items  += cart.reduce((s,i)=>s+i.qty,0);
+  updateMetrics();
+  renderSales();
+  clearCart();
+  showToast(`✅ Venta ${sale.folio} completada — $${total.toFixed(2)}`);
+}
+
+// ── METRICS ──
+function recalcMetrics() {
+  metrics.total = sales.reduce((s,v)=>s+v.total,0);
+  metrics.count = sales.length;
+  metrics.items = sales.reduce((s,v)=>s+(v.items||[]).reduce((a,i)=>a+i.qty,0),0);
+  updateMetrics();
+}
+
+function updateMetrics() {
+  const avg = metrics.count ? metrics.total / metrics.count : 0;
+  document.getElementById('m-venta').textContent  = `$${metrics.total.toFixed(2)}`;
+  document.getElementById('m-count').textContent  = metrics.count;
+  document.getElementById('m-ticket').textContent = `$${avg.toFixed(2)}`;
+  document.getElementById('m-prods').textContent  = metrics.items;
+
+  document.getElementById('sum-ventas').textContent = `$${metrics.total.toFixed(2)}`;
+  document.getElementById('sum-count').textContent  = metrics.count;
+  document.getElementById('sum-prods').textContent  = metrics.items;
+  document.getElementById('sum-ticket').textContent = `$${avg.toFixed(2)}`;
+}
+
+// ── SALES TABLE ──
+function renderSales() {
+  const tbody = document.getElementById('sales-tbody');
+  if (!sales.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#9ca3af;padding:20px;">Sin ventas registradas hoy</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = sales.slice(0,10).map(s => `
+    <tr>
+      <td><strong>${s.folio}</strong></td>
+      <td>${s.date}</td>
+      <td>${s.client}</td>
+      <td>$${s.total.toFixed(2)}</td>
+      <td style="text-transform:capitalize">${s.method}</td>
+      <td><span class="status-badge completed">Completada</span></td>
+      <td><button class="view-btn">👁 Ver</button></td>
+    </tr>
+  `).join('');
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+init();
+</script>
+</body>
+</html>
